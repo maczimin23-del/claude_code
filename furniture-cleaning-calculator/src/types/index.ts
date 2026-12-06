@@ -55,3 +55,48 @@ export interface PricingConfig {
   /** Шаг округления итоговой суммы (вверх), чтобы цена выглядела аккуратно. */
   roundTo: number
 }
+
+/** Текущий выбор пользователя в калькуляторе — всё, что приходит из UI. */
+export interface CalculatorSelection {
+  furnitureTypeId: string
+  /** Количество мест/штук — используется для unit 'seat' | 'piece'. */
+  quantity: number
+  /** Выбранный размер — используется для unit 'size' (матрасы). */
+  sizeId?: string
+  conditionId: string
+  addOnIds: string[]
+}
+
+/** Одна строка доп. услуги в разбивке расчёта — уже с посчитанной суммой. */
+export interface AddOnBreakdownLine {
+  id: string
+  label: string
+  pricePerUnit: number
+  total: number
+}
+
+/**
+ * Полная и уже провалидированная разбивка стоимости — используется и для
+ * отображения сметы в UI, и для сборки текста заявки в WhatsApp, чтобы
+ * цифры в обоих местах не могли разойтись.
+ */
+export interface OrderBreakdown {
+  furnitureType: FurnitureType
+  quantity: number
+  size?: SizeOption
+  /** Цена за единицу/размер до учёта состояния и доп. услуг. */
+  unitPrice: number
+  /** unitPrice * quantity (для size — просто price, quantity всегда 1). */
+  baseSubtotal: number
+  condition: ConditionLevel
+  /** baseSubtotal * condition.multiplier. */
+  afterConditionSubtotal: number
+  addOns: AddOnBreakdownLine[]
+  addOnsSubtotal: number
+  /** afterConditionSubtotal + addOnsSubtotal, до применения минимума и округления. */
+  rawTotal: number
+  /** Итоговая сумма — с учётом minOrderPrice и округления вверх до roundTo. */
+  total: number
+  /** true, если сработала защита минимальной суммы заказа. */
+  minOrderApplied: boolean
+}
