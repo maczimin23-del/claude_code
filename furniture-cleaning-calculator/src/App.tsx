@@ -9,10 +9,28 @@ import { OrderSummary } from './components/OrderSummary'
 import { pricingConfig } from './config/pricing'
 import { useLocale } from './i18n/LocaleContext'
 import { calculateOrder, createDefaultSelection } from './lib/calculate'
-import type { CalculatorSelection } from './types'
+import type { CalculatorSelection, PricingConfig } from './types'
 
 function App() {
   const config = pricingConfig
+
+  // Пустой furnitureTypes/conditionLevels — это ошибка конфигурации при
+  // адаптации под нового клиента (не пользовательский ввод), но без этой
+  // проверки calculateOrder() упадёт на несуществующем furnitureTypes[0].
+  // Лучше понятное сообщение для разработчика, чем белый экран.
+  if (config.furnitureTypes.length === 0 || config.conditionLevels.length === 0) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-center text-sm text-slate-500">
+        Ошибка конфигурации: в config/pricing.ts должен быть хотя бы один
+        элемент в furnitureTypes и conditionLevels.
+      </div>
+    )
+  }
+
+  return <Calculator config={config} />
+}
+
+function Calculator({ config }: { config: PricingConfig }) {
   const { t } = useLocale()
   const [selection, setSelection] = useState<CalculatorSelection>(() =>
     createDefaultSelection(config),

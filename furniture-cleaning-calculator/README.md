@@ -1,32 +1,91 @@
-# React + TypeScript + Vite
+# Калькулятор химчистки мягкой мебели
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Мобильный веб-калькулятор стоимости химчистки: клиент выбирает мебель,
+состояние и доп. услуги, видит смету в реальном времени и отправляет
+заявку напрямую в WhatsApp владельца бизнеса (или копирует текст заявки
+в буфер — запасной путь). Без бэкенда и базы данных: вся логика
+считается на клиенте, заявка никогда не хранится на сервере.
 
-Currently, two official plugins are available:
+Интерфейс — на русском и казахском языках (переключается в шапке).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Стек
 
-## React Compiler
+Vite · React · TypeScript · Tailwind CSS v4 · framer-motion · lucide-react.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Локальная разработка
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Проверка типов и прод-сборка:
+
+```bash
+npx tsc --noEmit
+npm run build
+```
+
+## Адаптация под нового клиента
+
+Это шаблон: один и тот же код обслуживает любую химчистку мебели — меняются
+только два файла.
+
+1. **`src/config/pricing.ts`** — цены, количества, номер WhatsApp. Здесь
+   только id и числа, никаких названий — так проще не ошибиться в цифрах
+   при правке текста и наоборот.
+   - `whatsappNumber` — обязательно замените placeholder на реальный номер
+     (код страны + номер, без `+`, пробелов и дефисов). Без этого кнопка
+     отправки в WhatsApp не покажется — вместо неё интерфейс сам выведет
+     предупреждение.
+   - Если меняете набор мебели/состояний/услуг — добавляете или убираете
+     id здесь.
+2. **`src/i18n/translations.ts`** — названия и описания на русском и
+   казахском, по тем же id, что и в `pricing.ts` (`ru.furnitureTypes.sofa_corner`,
+   `kk.furnitureTypes.sofa_corner` и т.д.). Если добавили новый id в
+   `pricing.ts`, добавьте его перевод в **оба** языка здесь — иначе вместо
+   названия на экране будет показан сам id.
+
+Визуальный брендинг (название бизнеса, акцентный цвет, иконки) — в
+`businessName` (`pricing.ts`) и в разметке `src/App.tsx` /
+`src/components/*`.
+
+## Деплой (Vercel или Cloudflare Pages, бесплатно)
+
+Калькулятор лежит в подпапке `furniture-cleaning-calculator/` внутри
+репозитория — это надо один раз указать в настройках хостинга.
+
+### Vercel
+
+1. [vercel.com/new](https://vercel.com/new) → Import репозиторий.
+2. **Root Directory**: `furniture-cleaning-calculator`.
+3. Framework Preset определится как Vite автоматически (Build Command
+   `npm run build`, Output Directory `dist`) — менять не нужно.
+4. Deploy. HTTPS и домен `*.vercel.app` — сразу из коробки.
+
+### Cloudflare Pages
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) → Workers & Pages →
+   Create → Pages → Connect to Git.
+2. **Root directory**: `furniture-cleaning-calculator`.
+3. Build command: `npm run build`. Build output directory: `dist`.
+4. Save and Deploy.
+
+Backend, база данных и переменные окружения не нужны — вся логика
+клиентская.
+
+## Архитектура (кратко)
+
+```
+src/
+  config/pricing.ts     цены и услуги конкретного клиента (только id + числа)
+  i18n/                  переводы по тем же id + LocaleContext (ru/kk, localStorage)
+  types/                  общие типы конфига, выбора пользователя, разбивки сметы
+  lib/
+    calculate.ts          вся математика расчёта + защита от битого ввода
+    orderText.ts           подписи по id — общие для сметы на экране и текста заявки
+    whatsapp.ts             сборка текста заявки + wa.me-ссылки
+    clipboard.ts            копирование в буфер с fallback
+    format.ts, motion.ts     форматирование чисел, переиспользуемые анимации
+  components/             шаги калькулятора, карточки выбора, смета, кнопки отправки
+```
