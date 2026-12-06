@@ -50,7 +50,7 @@ export function SelectableCard({
         isColumn ? 'flex-col items-center gap-2 text-center' : 'items-start gap-3'
       } ${
         selected
-          ? 'bg-indigo-50 shadow-sm ring-2 ring-indigo-600'
+          ? 'bg-indigo-50 shadow-sm shadow-indigo-900/10 ring-2 ring-indigo-600'
           : 'bg-white shadow-sm ring-1 ring-slate-200 hover:ring-indigo-300'
       }`}
     >

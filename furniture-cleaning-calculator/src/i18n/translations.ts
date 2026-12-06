@@ -7,7 +7,7 @@ export const localeLabels: Record<Locale, string> = {
   kk: 'ҚАЗ',
 }
 
-interface Dictionary {
+export interface Dictionary {
   header: {
     subtitle: string
   }
@@ -27,6 +27,20 @@ interface Dictionary {
     total: string
     minOrderLabel: string
     minOrderApplied: string
+  }
+  cta: {
+    sendWhatsApp: string
+    copyText: string
+    copied: string
+    missingNumber: string
+  }
+  whatsapp: {
+    requestTitle: string
+    furnitureLabel: string
+    conditionLabel: string
+    addOnsLabel: string
+    totalLabel: string
+    estimateNote: string
   }
   /** Тексты по id — ключи должны совпадать с id в config/pricing.ts. */
   furnitureTypes: Record<string, { label: string }>
@@ -56,6 +70,20 @@ export const translations: Record<Locale, Dictionary> = {
       total: 'Итого',
       minOrderLabel: 'Минимальная сумма заказа',
       minOrderApplied: 'применена',
+    },
+    cta: {
+      sendWhatsApp: 'Отправить заявку в WhatsApp',
+      copyText: 'Скопировать текст заявки',
+      copied: 'Текст заявки скопирован',
+      missingNumber: 'Укажите номер WhatsApp в config/pricing.ts',
+    },
+    whatsapp: {
+      requestTitle: 'Заявка на химчистку',
+      furnitureLabel: 'Мебель',
+      conditionLabel: 'Состояние',
+      addOnsLabel: 'Доп. услуги',
+      totalLabel: 'Итого',
+      estimateNote: '(ориентировочно, точная сумма уточняется мастером на месте)',
     },
     furnitureTypes: {
       sofa_straight: { label: 'Прямой диван' },
@@ -123,6 +151,20 @@ export const translations: Record<Locale, Dictionary> = {
       total: 'Барлығы',
       minOrderLabel: 'Ең аз тапсырыс сомасы',
       minOrderApplied: 'қолданылды',
+    },
+    cta: {
+      sendWhatsApp: 'WhatsApp-қа өтінім жіберу',
+      copyText: 'Өтінім мәтінін көшіру',
+      copied: 'Өтінім мәтіні көшірілді',
+      missingNumber: 'config/pricing.ts файлында WhatsApp нөмірін көрсетіңіз',
+    },
+    whatsapp: {
+      requestTitle: 'Химиялық тазалауға өтінім',
+      furnitureLabel: 'Жиһаз',
+      conditionLabel: 'Күйі',
+      addOnsLabel: 'Қосымша қызметтер',
+      totalLabel: 'Барлығы',
+      estimateNote: '(болжамды сома, нақтысын шебер жерде растайды)',
     },
     furnitureTypes: {
       sofa_straight: { label: 'Түзу диван' },

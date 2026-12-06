@@ -59,16 +59,20 @@ function App() {
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="rounded-b-3xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 pt-8 pb-7 text-white shadow-lg"
+        className="relative overflow-hidden rounded-b-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-blue-600 px-4 pt-8 pb-7 text-white shadow-lg shadow-indigo-900/20"
       >
-        <div className="flex items-start justify-between">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"
+        />
+        <div className="relative flex items-start justify-between">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
             <Sparkles size={20} />
           </span>
           <LanguageSwitch />
         </div>
-        <h1 className="mt-3 text-xl font-bold tracking-tight">{config.businessName}</h1>
-        <p className="mt-1 text-sm text-white/80">{t.header.subtitle}</p>
+        <h1 className="relative mt-3 text-xl font-bold tracking-tight">{config.businessName}</h1>
+        <p className="relative mt-1 text-sm text-indigo-100">{t.header.subtitle}</p>
       </motion.header>
 
       <main className="flex-1 space-y-5 px-4 pt-5 pb-4">
@@ -92,7 +96,7 @@ function App() {
         />
       </main>
 
-      <OrderSummary breakdown={breakdown} currency={config.currency} />
+      <OrderSummary breakdown={breakdown} config={config} />
     </div>
   )
 }

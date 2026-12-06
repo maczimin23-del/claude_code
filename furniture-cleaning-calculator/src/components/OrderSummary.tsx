@@ -3,12 +3,14 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useLocale } from '../i18n/LocaleContext'
 import { formatPrice } from '../lib/format'
-import type { OrderBreakdown } from '../types'
+import { getConditionLabel, getFurnitureLabel } from '../lib/orderText'
+import type { OrderBreakdown, PricingConfig } from '../types'
 import { AnimatedNumber } from './AnimatedNumber'
+import { RequestActions } from './RequestActions'
 
 interface OrderSummaryProps {
   breakdown: OrderBreakdown
-  currency: string
+  config: PricingConfig
 }
 
 /**
@@ -18,19 +20,13 @@ interface OrderSummaryProps {
  * через анимацию высоты (а не нативный <details>), чтобы раскрытие не было
  * резким прыжком — так понятнее, что это один и тот же блок, а не новый экран.
  */
-export function OrderSummary({ breakdown, currency }: OrderSummaryProps) {
+export function OrderSummary({ breakdown, config }: OrderSummaryProps) {
   const { t } = useLocale()
   const [detailsOpen, setDetailsOpen] = useState(false)
-
-  const furnitureLabel =
-    breakdown.furnitureType.unit === 'size'
-      ? `${t.furnitureTypes[breakdown.furnitureType.id]?.label ?? breakdown.furnitureType.id}, ${
-          breakdown.size ? (t.sizes[breakdown.size.id]?.label ?? breakdown.size.id) : ''
-        }`
-      : `${t.furnitureTypes[breakdown.furnitureType.id]?.label ?? breakdown.furnitureType.id} × ${breakdown.quantity}`
+  const currency = config.currency
 
   return (
-    <div className="sticky bottom-0 rounded-t-3xl bg-white/95 shadow-[0_-12px_40px_-12px_rgba(15,23,42,0.25)] ring-1 ring-slate-900/5 backdrop-blur">
+    <div className="sticky bottom-0 rounded-t-3xl bg-white/95 shadow-[0_-12px_40px_-12px_rgba(79,70,229,0.18)] ring-1 ring-slate-900/5 backdrop-blur">
       <button
         type="button"
         onClick={() => setDetailsOpen((open) => !open)}
@@ -54,12 +50,12 @@ export function OrderSummary({ breakdown, currency }: OrderSummaryProps) {
           >
             <dl className="mt-2 space-y-1.5 pb-1 text-sm text-slate-600">
               <div className="flex justify-between">
-                <dt>{furnitureLabel}</dt>
+                <dt>{getFurnitureLabel(breakdown, t)}</dt>
                 <dd className="tabular-nums">{formatPrice(breakdown.baseSubtotal, currency)}</dd>
               </div>
               {breakdown.condition.multiplier !== 1 && (
                 <div className="flex justify-between">
-                  <dt>{t.conditions[breakdown.condition.id]?.label ?? breakdown.condition.id}</dt>
+                  <dt>{getConditionLabel(breakdown, t)}</dt>
                   <dd className="tabular-nums">
                     +
                     {formatPrice(
@@ -96,12 +92,15 @@ export function OrderSummary({ breakdown, currency }: OrderSummaryProps) {
         )}
       </AnimatePresence>
 
-      <div className="flex items-center justify-between px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="flex items-center justify-between px-4 pt-2 pb-3">
         <span className="font-medium text-slate-900">{t.summary.total}</span>
-        <span className="text-2xl font-bold tracking-tight text-emerald-600 tabular-nums">
-          <AnimatedNumber value={breakdown.total} /> {currency}
+        <span className="flex items-baseline gap-1 rounded-full bg-emerald-50 px-3 py-1 text-lg font-bold tracking-tight text-emerald-700 tabular-nums">
+          <AnimatedNumber value={breakdown.total} />
+          <span className="text-sm font-semibold">{currency}</span>
         </span>
       </div>
+
+      <RequestActions breakdown={breakdown} config={config} />
     </div>
   )
 }
