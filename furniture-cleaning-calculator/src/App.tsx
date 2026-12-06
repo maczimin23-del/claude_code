@@ -1,15 +1,19 @@
+import { motion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AddOnsStep } from './components/AddOnsStep'
 import { ConditionStep } from './components/ConditionStep'
 import { FurnitureStep } from './components/FurnitureStep'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { OrderSummary } from './components/OrderSummary'
 import { pricingConfig } from './config/pricing'
+import { useLocale } from './i18n/LocaleContext'
 import { calculateOrder, createDefaultSelection } from './lib/calculate'
 import type { CalculatorSelection } from './types'
 
 function App() {
   const config = pricingConfig
+  const { t } = useLocale()
   const [selection, setSelection] = useState<CalculatorSelection>(() =>
     createDefaultSelection(config),
   )
@@ -51,15 +55,21 @@ function App() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-slate-50">
-      <header className="rounded-b-3xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 pt-8 pb-7 text-white shadow-lg">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
-          <Sparkles size={20} />
-        </span>
+      <motion.header
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="rounded-b-3xl bg-gradient-to-br from-indigo-600 to-violet-600 px-4 pt-8 pb-7 text-white shadow-lg"
+      >
+        <div className="flex items-start justify-between">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
+            <Sparkles size={20} />
+          </span>
+          <LanguageSwitch />
+        </div>
         <h1 className="mt-3 text-xl font-bold tracking-tight">{config.businessName}</h1>
-        <p className="mt-1 text-sm text-white/80">
-          Выберите мебель и состояние — расчёт обновится сразу.
-        </p>
-      </header>
+        <p className="mt-1 text-sm text-white/80">{t.header.subtitle}</p>
+      </motion.header>
 
       <main className="flex-1 space-y-5 px-4 pt-5 pb-4">
         <FurnitureStep

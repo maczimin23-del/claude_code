@@ -1,5 +1,7 @@
+import { AnimatePresence, motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { fadeUp } from '../lib/motion'
 
 interface SelectableCardProps {
   selected: boolean
@@ -18,6 +20,10 @@ interface SelectableCardProps {
  * тап-зона. Выбранное состояние подчёркнуто цветной рамкой-кольцом +
  * заливкой иконки + галочкой, а не просто сменой цвета бордера — так
  * разница между "выбрано"/"не выбрано" считывается с одного взгляда.
+ *
+ * `variants={fadeUp}` без собственных initial/animate — анимация входа
+ * управляется родительским staggerContainer (framer-motion прокидывает
+ * это через контекст), поэтому карточки в списке появляются по очереди.
  */
 export function SelectableCard({
   selected,
@@ -31,12 +37,16 @@ export function SelectableCard({
   const isColumn = layout === 'column'
 
   return (
-    <button
+    <motion.button
       type="button"
       role={variant === 'radio' ? 'radio' : 'checkbox'}
       aria-checked={selected}
       onClick={onSelect}
-      className={`relative flex w-full rounded-2xl p-3.5 text-left ring-1 transition-all active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
+      layout
+      variants={fadeUp}
+      whileTap={{ scale: 0.96 }}
+      transition={{ layout: { duration: 0.2, ease: 'easeOut' } }}
+      className={`relative flex w-full rounded-2xl p-3.5 text-left ring-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
         isColumn ? 'flex-col items-center gap-2 text-center' : 'items-start gap-3'
       } ${
         selected
@@ -59,11 +69,20 @@ export function SelectableCard({
           <span className="mt-0.5 block text-xs leading-snug text-slate-500">{description}</span>
         )}
       </span>
-      {selected && !isColumn && (
-        <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white">
-          <Check size={12} strokeWidth={3} />
-        </span>
-      )}
-    </button>
+      <AnimatePresence>
+        {selected && !isColumn && (
+          <motion.span
+            key="check"
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+            className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white"
+          >
+            <Check size={12} strokeWidth={3} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
   )
 }

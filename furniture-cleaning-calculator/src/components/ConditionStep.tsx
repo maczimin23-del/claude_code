@@ -1,5 +1,8 @@
+import { motion } from 'framer-motion'
 import { Droplets, PawPrint, Sparkles, Wind } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
+import { staggerContainer } from '../lib/motion'
 import type { ConditionLevel } from '../types'
 import { SelectableCard } from './SelectableCard'
 import { StepHeading } from './StepHeading'
@@ -18,22 +21,31 @@ interface ConditionStepProps {
 }
 
 export function ConditionStep({ conditions, selectedId, onSelect }: ConditionStepProps) {
+  const { t } = useLocale()
+
   return (
     <section>
-      <StepHeading step={2} title="Состояние мебели" />
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Состояние мебели">
+      <StepHeading step={2} title={t.steps.condition} />
+      <motion.div
+        className="flex flex-col gap-2"
+        role="radiogroup"
+        aria-label={t.steps.condition}
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
         {conditions.map((condition) => (
           <SelectableCard
             key={condition.id}
             variant="radio"
             selected={condition.id === selectedId}
             onSelect={() => onSelect(condition.id)}
-            title={condition.label}
-            description={condition.description}
+            title={t.conditions[condition.id]?.label ?? condition.id}
+            description={t.conditions[condition.id]?.description}
             icon={CONDITION_ICONS[condition.id] ?? <Sparkles size={18} />}
           />
         ))}
-      </div>
+      </motion.div>
     </section>
   )
 }

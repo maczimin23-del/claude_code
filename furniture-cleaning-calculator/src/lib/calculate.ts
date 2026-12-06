@@ -88,7 +88,6 @@ export function calculateOrder(
     .filter((addOn) => selectedAddOnIds.has(addOn.id))
     .map((addOn) => ({
       id: addOn.id,
-      label: addOn.label,
       pricePerUnit: addOn.pricePerUnit,
       total: addOn.pricePerUnit * addOnQuantity,
     }))

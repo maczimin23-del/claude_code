@@ -1,16 +1,18 @@
 /** Единица, в которой считается количество для этого типа мебели. */
 export type PricingUnit = 'seat' | 'piece' | 'size'
 
-/** Один типоразмер (используется для матрасов: односпальный/двуспальный/king). */
+/**
+ * Один типоразмер (используется для матрасов: односпальный/двуспальный/king).
+ * Название не хранится здесь — оно находится по id в словаре переводов
+ * (src/i18n), чтобы один и тот же прайс работал на нескольких языках.
+ */
 export interface SizeOption {
   id: string
-  label: string
   price: number
 }
 
 export interface FurnitureType {
   id: string
-  label: string
   unit: PricingUnit
   /** Цена за единицу (seat/piece). Для unit === 'size' не используется — см. sizes. */
   pricePerUnit?: number
@@ -26,8 +28,6 @@ export interface FurnitureType {
 /** Уровень загрязнения — выбирается один вариант, влияет на итог множителем. */
 export interface ConditionLevel {
   id: string
-  label: string
-  description: string
   /** Множитель к стоимости мебели+доплат за грязь (1 = без доплаты). */
   multiplier: number
 }
@@ -35,14 +35,12 @@ export interface ConditionLevel {
 /** Дополнительная услуга — можно выбрать несколько, добавляется фиксированной суммой. */
 export interface AddOnOption {
   id: string
-  label: string
-  description: string
   /** Фиксированная доплата в тенге за одну единицу мебели. */
   pricePerUnit: number
 }
 
 export interface PricingConfig {
-  /** Название бизнеса — для шапки и текста заявки. */
+  /** Название бизнеса — для шапки и текста заявки (одинаковое на всех языках). */
   businessName: string
   /** Номер WhatsApp в международном формате без "+", "пробелов" и "-" (например "77051234567"). */
   whatsappNumber: string
@@ -70,7 +68,6 @@ export interface CalculatorSelection {
 /** Одна строка доп. услуги в разбивке расчёта — уже с посчитанной суммой. */
 export interface AddOnBreakdownLine {
   id: string
-  label: string
   pricePerUnit: number
   total: number
 }

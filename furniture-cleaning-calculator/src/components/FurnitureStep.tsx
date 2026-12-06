@@ -1,5 +1,8 @@
+import { motion } from 'framer-motion'
 import { Armchair, BedDouble, RockingChair, Sofa } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useLocale } from '../i18n/LocaleContext'
+import { staggerContainer } from '../lib/motion'
 import type { CalculatorSelection, FurnitureType, PricingConfig } from '../types'
 import { QuantityStepper } from './QuantityStepper'
 import { SelectableCard } from './SelectableCard'
@@ -32,28 +35,40 @@ export function FurnitureStep({
   onQuantityChange,
   onSizeChange,
 }: FurnitureStepProps) {
+  const { t } = useLocale()
+
   return (
     <section>
-      <StepHeading step={1} title="Что чистим?" />
-      <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Тип мебели">
+      <StepHeading step={1} title={t.steps.furniture} />
+      <motion.div
+        className="grid grid-cols-2 gap-2.5"
+        role="radiogroup"
+        aria-label="Тип мебели"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
         {config.furnitureTypes.map((type) => (
           <SelectableCard
             key={type.id}
             layout="column"
             selected={type.id === selectedType.id}
             onSelect={() => onSelectType(type.id)}
-            title={type.label}
+            title={t.furnitureTypes[type.id]?.label ?? type.id}
             icon={FURNITURE_ICONS[type.id] ?? <Sofa size={20} />}
           />
         ))}
-      </div>
+      </motion.div>
 
-      <div className="mt-2.5">
+      <motion.div layout className="mt-2.5">
         {selectedType.unit === 'size' ? (
-          <div
+          <motion.div
             className="grid grid-cols-3 gap-2.5"
             role="radiogroup"
             aria-label="Размер матраса"
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
           >
             {(selectedType.sizes ?? []).map((size) => (
               <SelectableCard
@@ -61,20 +76,20 @@ export function FurnitureStep({
                 layout="column"
                 selected={size.id === selection.sizeId}
                 onSelect={() => onSizeChange(size.id)}
-                title={size.label}
+                title={t.sizes[size.id]?.label ?? size.id}
               />
             ))}
-          </div>
+          </motion.div>
         ) : (
           <QuantityStepper
             value={selection.quantity}
             min={selectedType.minQuantity}
             max={selectedType.maxQuantity}
-            unitLabel={selectedType.unit === 'seat' ? 'Количество мест' : 'Количество штук'}
+            unitLabel={selectedType.unit === 'seat' ? t.quantity.seats : t.quantity.pieces}
             onChange={onQuantityChange}
           />
         )}
-      </div>
+      </motion.div>
     </section>
   )
 }
