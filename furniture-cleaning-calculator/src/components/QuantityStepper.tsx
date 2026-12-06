@@ -1,0 +1,48 @@
+import { Minus, Plus } from 'lucide-react'
+
+interface QuantityStepperProps {
+  value: number
+  min: number
+  max: number
+  unitLabel: string
+  onChange: (next: number) => void
+}
+
+/**
+ * Степпер количества с крупными кнопками (40px — удобная тап-зона на
+ * телефоне) вместо текстового поля ввода: на мобильном проще нажать
+ * +/-, чем открывать клавиатуру ради одной цифры.
+ */
+export function QuantityStepper({ value, min, max, unitLabel, onChange }: QuantityStepperProps) {
+  const canDecrease = value > min
+  const canIncrease = value < max
+
+  return (
+    <div className="flex items-center justify-between rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+      <span className="text-sm font-medium text-slate-500">{unitLabel}</span>
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          aria-label="Уменьшить количество"
+          disabled={!canDecrease}
+          onClick={() => onChange(value - 1)}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors enabled:hover:bg-slate-200 enabled:active:bg-slate-300 disabled:opacity-30"
+        >
+          <Minus size={16} strokeWidth={2.5} />
+        </button>
+        <span className="w-6 text-center text-lg font-semibold tabular-nums text-slate-900">
+          {value}
+        </span>
+        <button
+          type="button"
+          aria-label="Увеличить количество"
+          disabled={!canIncrease}
+          onClick={() => onChange(value + 1)}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white transition-colors enabled:hover:bg-indigo-500 enabled:active:bg-indigo-700 disabled:opacity-30"
+        >
+          <Plus size={16} strokeWidth={2.5} />
+        </button>
+      </div>
+    </div>
+  )
+}
