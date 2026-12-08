@@ -1,14 +1,12 @@
-// Химчистка мебели — data model.
-// Dev: SQLite (file). Production: set DATABASE_URL to a Postgres connection
-// string (Supabase/Vercel Postgres/Neon all work unchanged) and switch
-// `provider` below to "postgresql" — no schema changes needed otherwise.
+// Химчистка мебели — data model. Postgres (Neon, подключён через Vercel
+// Marketplace) и в деве, и в проде — DATABASE_URL задаёт окружение.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
