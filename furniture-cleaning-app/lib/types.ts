@@ -98,6 +98,9 @@ export interface CartBreakdown {
 
 export type OrderStatus = "new" | "confirmed" | "in_progress" | "done" | "cancelled";
 
+/** Пожелание клиента по времени визита — не подтверждённое владельцем время (см. scheduledAt). */
+export type PreferredTimeSlot = "morning" | "afternoon" | "evening";
+
 /** Снимок позиции корзины, сохраняемый в заказе — цены "заморожены" на момент отправки. */
 export interface OrderItemSnapshot {
   furnitureTypeId: string;

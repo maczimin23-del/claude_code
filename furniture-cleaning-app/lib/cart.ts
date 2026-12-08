@@ -29,6 +29,11 @@ function writeStoredCart(items: CartItem[]) {
   }
 }
 
+/** Заменяет сохранённую корзину напрямую — для "повторить заказ" со страницы статуса, вне контекста хука. */
+export function replaceStoredCart(items: CartItem[]) {
+  writeStoredCart(items);
+}
+
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);

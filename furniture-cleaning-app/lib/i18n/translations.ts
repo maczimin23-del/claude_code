@@ -8,6 +8,7 @@ export const localeLabels: Record<Locale, string> = {
 };
 
 export type OrderStatus = "new" | "confirmed" | "in_progress" | "done" | "cancelled";
+export type PreferredTimeSlot = "morning" | "afternoon" | "evening";
 
 export interface Dictionary {
   header: {
@@ -72,6 +73,12 @@ export interface Dictionary {
     alreadySubmittedHint: string;
     viewExistingOrder: string;
     startNewOrder: string;
+    preferredTimeTitle: string;
+    preferredTimeOptional: string;
+    preferredTimeHint: string;
+    preferredDateLabel: string;
+    preferredSlotLabels: Record<PreferredTimeSlot, string>;
+    preferredSlotHours: Record<PreferredTimeSlot, string>;
   };
   status: {
     pageTitle: string;
@@ -91,6 +98,10 @@ export interface Dictionary {
     notFoundHint: string;
     statusLabels: Record<OrderStatus, string>;
     statusHints: Record<OrderStatus, string>;
+    preferredLabel: string;
+    preferredSlotLabels: Record<PreferredTimeSlot, string>;
+    repeatOrderButton: string;
+    repeatOrderHint: string;
   };
   admin: {
     loginTitle: string;
@@ -119,6 +130,8 @@ export interface Dictionary {
     saved: string;
     createdAtLabel: string;
     statusLabels: Record<OrderStatus, string>;
+    preferredLabel: string;
+    preferredSlotLabels: Record<PreferredTimeSlot, string>;
   };
   common: {
     back: string;
@@ -218,6 +231,20 @@ export const translations: Record<Locale, Dictionary> = {
       alreadySubmittedHint: "Вы можете посмотреть её статус или оформить новую.",
       viewExistingOrder: "Посмотреть заявку",
       startNewOrder: "Оформить новую",
+      preferredTimeTitle: "Удобное время визита",
+      preferredTimeOptional: "необязательно",
+      preferredTimeHint: "Укажите, когда вам удобнее принять мастера — это пожелание, точное время мастер подтвердит отдельно.",
+      preferredDateLabel: "Дата",
+      preferredSlotLabels: {
+        morning: "Утро",
+        afternoon: "День",
+        evening: "Вечер",
+      },
+      preferredSlotHours: {
+        morning: "9:00–13:00",
+        afternoon: "13:00–17:00",
+        evening: "17:00–21:00",
+      },
     },
     status: {
       pageTitle: "Ваша заявка",
@@ -249,6 +276,14 @@ export const translations: Record<Locale, Dictionary> = {
         done: "Заказ выполнен. Спасибо, что выбрали нас!",
         cancelled: "Заявка отменена.",
       },
+      preferredLabel: "Ваше пожелание по времени",
+      preferredSlotLabels: {
+        morning: "Утро (9:00–13:00)",
+        afternoon: "День (13:00–17:00)",
+        evening: "Вечер (17:00–21:00)",
+      },
+      repeatOrderButton: "Повторить заказ",
+      repeatOrderHint: "Соберём корзину с тем же составом — вы сможете изменить детали перед отправкой.",
     },
     admin: {
       loginTitle: "Кабинет владельца",
@@ -282,6 +317,12 @@ export const translations: Record<Locale, Dictionary> = {
         in_progress: "В работе",
         done: "Выполнена",
         cancelled: "Отменена",
+      },
+      preferredLabel: "Пожелание клиента по времени",
+      preferredSlotLabels: {
+        morning: "Утро (9:00–13:00)",
+        afternoon: "День (13:00–17:00)",
+        evening: "Вечер (17:00–21:00)",
       },
     },
     common: {
@@ -381,6 +422,20 @@ export const translations: Record<Locale, Dictionary> = {
       alreadySubmittedHint: "Оның мәртебесін көруге немесе жаңасын рәсімдеуге болады.",
       viewExistingOrder: "Өтінімді қарау",
       startNewOrder: "Жаңасын рәсімдеу",
+      preferredTimeTitle: "Ыңғайлы келу уақыты",
+      preferredTimeOptional: "міндетті емес",
+      preferredTimeHint: "Шеберді қабылдауға ыңғайлы уақытты көрсетіңіз — бұл тілек, нақты уақытты шебер бөлек растайды.",
+      preferredDateLabel: "Күні",
+      preferredSlotLabels: {
+        morning: "Таңертең",
+        afternoon: "Күндіз",
+        evening: "Кешке",
+      },
+      preferredSlotHours: {
+        morning: "9:00–13:00",
+        afternoon: "13:00–17:00",
+        evening: "17:00–21:00",
+      },
     },
     status: {
       pageTitle: "Сіздің өтініміңіз",
@@ -412,6 +467,14 @@ export const translations: Record<Locale, Dictionary> = {
         done: "Тапсырыс орындалды. Бізді таңдағаныңызға рахмет!",
         cancelled: "Өтінім бас тартылды.",
       },
+      preferredLabel: "Сіздің уақыт тілегіңіз",
+      preferredSlotLabels: {
+        morning: "Таңертең (9:00–13:00)",
+        afternoon: "Күндіз (13:00–17:00)",
+        evening: "Кешке (17:00–21:00)",
+      },
+      repeatOrderButton: "Тапсырысты қайталау",
+      repeatOrderHint: "Сол құрамда себет жинаймыз — жібермес бұрын мәліметтерді өзгертуге болады.",
     },
     admin: {
       loginTitle: "Иесінің кабинеті",
@@ -445,6 +508,12 @@ export const translations: Record<Locale, Dictionary> = {
         in_progress: "Орындалуда",
         done: "Орындалды",
         cancelled: "Бас тартылды",
+      },
+      preferredLabel: "Клиенттің уақыт тілегі",
+      preferredSlotLabels: {
+        morning: "Таңертең (9:00–13:00)",
+        afternoon: "Күндіз (13:00–17:00)",
+        evening: "Кешке (17:00–21:00)",
       },
     },
     common: {

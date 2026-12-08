@@ -22,6 +22,8 @@ model Order {
   estimateTotal   Int
   finalPrice      Int?
   scheduledAt     DateTime?
+  preferredDate     DateTime?
+  preferredTimeSlot String? // morning | afternoon | evening — пожелание клиента, не подтверждено
   contactName     String
   contactPhone    String
   address         String?

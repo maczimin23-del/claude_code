@@ -81,6 +81,14 @@ export function AdminOrderDetailView({ order }: { order: AdminOrderDetail | null
           <p className="text-sm">{order.contactPhone}</p>
           {order.address && <p className="mt-1 text-sm text-[var(--color-fg-muted)]">{order.address}</p>}
           {order.comment && <p className="mt-1 text-sm text-[var(--color-fg-muted)]">{order.comment}</p>}
+          {(order.preferredDate || order.preferredTimeSlot) && (
+            <p className="mt-2 rounded-xl bg-[var(--color-accent-soft)] p-2 text-xs font-semibold text-[var(--color-accent)]">
+              {t.admin.preferredLabel}:{" "}
+              {order.preferredDate && new Date(order.preferredDate).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}
+              {order.preferredDate && order.preferredTimeSlot && ", "}
+              {order.preferredTimeSlot && t.admin.preferredSlotLabels[order.preferredTimeSlot]}
+            </p>
+          )}
           <p className="mt-2 text-xs text-[var(--color-fg-muted)]">
             {t.admin.createdAtLabel}: {new Date(order.createdAt).toLocaleString("ru-RU")}
           </p>

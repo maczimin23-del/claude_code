@@ -5,7 +5,7 @@ import { z } from "zod";
 import { pricingConfig } from "@/config/pricing";
 import { calculateCart, snapshotCart } from "@/lib/calculate";
 import { prisma } from "@/lib/prisma";
-import type { CartItem, OrderItemsSnapshot, OrderStatus } from "@/lib/types";
+import type { CartItem, OrderItemsSnapshot, OrderStatus, PreferredTimeSlot } from "@/lib/types";
 import { hasValidAdminSession } from "@/lib/session";
 
 const cartItemSchema = z.object({
@@ -25,6 +25,8 @@ const createOrderSchema = z.object({
   address: z.string().trim().max(500).optional(),
   comment: z.string().trim().max(2000).optional(),
   photos: z.array(z.string().startsWith("data:image/")).max(8),
+  preferredDate: z.string().trim().min(1).max(10).optional(),
+  preferredTimeSlot: z.enum(["morning", "afternoon", "evening"]).optional(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
@@ -73,6 +75,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         contactPhone: data.contactPhone,
         address: data.address || null,
         comment: data.comment || null,
+        preferredDate: data.preferredDate ? new Date(data.preferredDate) : null,
+        preferredTimeSlot: data.preferredTimeSlot || null,
         photos: {
           create: data.photos.map((dataUrl) => ({ dataUrl })),
         },
@@ -92,6 +96,8 @@ export interface OrderView {
   estimateTotal: number;
   finalPrice: number | null;
   scheduledAt: string | null;
+  preferredDate: string | null;
+  preferredTimeSlot: PreferredTimeSlot | null;
   contactName: string;
   contactPhone: string;
   address: string | null;
@@ -114,6 +120,8 @@ export async function getOrderByToken(publicToken: string): Promise<OrderView | 
     estimateTotal: order.estimateTotal,
     finalPrice: order.finalPrice,
     scheduledAt: order.scheduledAt ? order.scheduledAt.toISOString() : null,
+    preferredDate: order.preferredDate ? order.preferredDate.toISOString() : null,
+    preferredTimeSlot: order.preferredTimeSlot as PreferredTimeSlot | null,
     contactName: order.contactName,
     contactPhone: order.contactPhone,
     address: order.address,
@@ -128,6 +136,8 @@ export interface AdminOrderListItem {
   status: OrderStatus;
   estimateTotal: number;
   finalPrice: number | null;
+  preferredDate: string | null;
+  preferredTimeSlot: PreferredTimeSlot | null;
   contactName: string;
   contactPhone: string;
   createdAt: string;
@@ -152,6 +162,8 @@ export async function listOrdersForAdmin(): Promise<AdminOrderListItem[]> {
       status: order.status as OrderStatus,
       estimateTotal: order.estimateTotal,
       finalPrice: order.finalPrice,
+      preferredDate: order.preferredDate ? order.preferredDate.toISOString() : null,
+      preferredTimeSlot: order.preferredTimeSlot as PreferredTimeSlot | null,
       contactName: order.contactName,
       contactPhone: order.contactPhone,
       createdAt: order.createdAt.toISOString(),
@@ -179,6 +191,8 @@ export async function getOrderForAdmin(publicToken: string): Promise<AdminOrderD
     estimateTotal: order.estimateTotal,
     finalPrice: order.finalPrice,
     scheduledAt: order.scheduledAt ? order.scheduledAt.toISOString() : null,
+    preferredDate: order.preferredDate ? order.preferredDate.toISOString() : null,
+    preferredTimeSlot: order.preferredTimeSlot as PreferredTimeSlot | null,
     contactName: order.contactName,
     contactPhone: order.contactPhone,
     address: order.address,

@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Check, Copy, MessageCircle } from "lucide-react";
+import { Check, Copy, MessageCircle, Repeat } from "lucide-react";
 import { pricingConfig } from "@/config/pricing";
+import { snapshotToCartItems } from "@/lib/calculate";
+import { replaceStoredCart } from "@/lib/cart";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatPrice } from "@/lib/format";
 import { getSnapshotAddOnLabels, getSnapshotConditionLabel, getSnapshotFurnitureLabel } from "@/lib/orderText";
 import { buildOrderMessage, buildWhatsAppLink } from "@/lib/whatsapp";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import type { OrderStatus } from "@/lib/i18n/translations";
-import type { OrderItemsSnapshot } from "@/lib/types";
+import type { OrderItemsSnapshot, PreferredTimeSlot } from "@/lib/types";
 
 export interface OrderStatusData {
   publicToken: string;
@@ -19,6 +22,8 @@ export interface OrderStatusData {
   estimateTotal: number;
   finalPrice: number | null;
   scheduledAt: string | null;
+  preferredDate: string | null;
+  preferredTimeSlot: PreferredTimeSlot | null;
   contactName: string;
   contactPhone: string;
   photoCount: number;
@@ -45,8 +50,22 @@ function formatDateTime(iso: string, locale: string): string {
   }
 }
 
+function formatDate(iso: string, locale: string): string {
+  try {
+    return new Date(iso).toLocaleDateString(locale === "kk" ? "kk-KZ" : "ru-RU", {
+      day: "numeric",
+      month: "long",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+const FINISHED_STATUSES: OrderStatus[] = ["done", "cancelled"];
+
 export function OrderStatusView({ order }: { order: OrderStatusData | null }) {
   const { t, locale } = useLocale();
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [pageUrl, setPageUrl] = useState<string | undefined>(undefined);
 
@@ -87,6 +106,12 @@ export function OrderStatusView({ order }: { order: OrderStatusData | null }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     }
+  }
+
+  function handleRepeatOrder() {
+    if (!order) return;
+    replaceStoredCart(snapshotToCartItems(order.items.items));
+    router.push("/cart");
   }
 
   return (
@@ -137,12 +162,37 @@ export function OrderStatusView({ order }: { order: OrderStatusData | null }) {
           </div>
         )}
 
+        {!order.scheduledAt && (order.preferredDate || order.preferredTimeSlot) && (
+          <div className="flex items-center justify-between rounded-2xl bg-[var(--color-surface-muted)] p-3">
+            <span className="text-sm text-[var(--color-fg-muted)]">{t.status.preferredLabel}</span>
+            <span className="text-right text-sm font-semibold">
+              {order.preferredDate && formatDate(order.preferredDate, locale)}
+              {order.preferredDate && order.preferredTimeSlot && ", "}
+              {order.preferredTimeSlot && t.status.preferredSlotLabels[order.preferredTimeSlot]}
+            </span>
+          </div>
+        )}
+
         {!order.finalPrice && !order.scheduledAt && (
           <p className="rounded-2xl bg-[var(--color-warning-soft)] p-3 text-sm text-[var(--color-warning)]">
             {t.status.waitingConfirmation}
           </p>
         )}
       </div>
+
+      {FINISHED_STATUSES.includes(order.status) && (
+        <div className="mt-4 rounded-3xl bg-[var(--color-surface)] p-4 ring-1 ring-[var(--color-border)]">
+          <button
+            type="button"
+            onClick={handleRepeatOrder}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--color-accent)] px-5 py-3 text-sm font-semibold text-[var(--color-accent-fg)]"
+          >
+            <Repeat size={16} />
+            {t.status.repeatOrderButton}
+          </button>
+          <p className="mt-2 text-center text-xs text-[var(--color-fg-muted)]">{t.status.repeatOrderHint}</p>
+        </div>
+      )}
 
       <div className="mt-4 space-y-2">
         {whatsappLink ? (

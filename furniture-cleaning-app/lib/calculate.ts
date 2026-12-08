@@ -160,3 +160,19 @@ export function snapshotCart(breakdown: CartBreakdown, config: PricingConfig): O
     currency: config.currency,
   };
 }
+
+/**
+ * Восстанавливает редактируемые позиции корзины из замороженного снимка заказа —
+ * для "повторить заказ": цены пересчитаются заново по актуальному прайсу,
+ * берётся только состав (мебель/размер/состояние/доп. услуги).
+ */
+export function snapshotToCartItems(items: OrderItemSnapshot[]): CartItem[] {
+  return items.map((item) => ({
+    cartItemId: crypto.randomUUID(),
+    furnitureTypeId: item.furnitureTypeId,
+    quantity: item.quantity,
+    sizeId: item.sizeId,
+    conditionId: item.conditionId,
+    addOnIds: item.addOnIds,
+  }));
+}

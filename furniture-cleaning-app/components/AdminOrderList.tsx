@@ -94,6 +94,15 @@ export function AdminOrderList({ orders }: { orders: AdminOrderListItem[] }) {
                     {formatPrice(order.finalPrice ?? order.estimateTotal, pricingConfig.currency)}
                   </span>
                 </div>
+                {(order.preferredDate || order.preferredTimeSlot) && (
+                  <p className="mt-1.5 text-xs font-semibold text-[var(--color-accent)]">
+                    {t.admin.preferredLabel}:{" "}
+                    {order.preferredDate &&
+                      new Date(order.preferredDate).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}
+                    {order.preferredDate && order.preferredTimeSlot && ", "}
+                    {order.preferredTimeSlot && t.admin.preferredSlotLabels[order.preferredTimeSlot]}
+                  </p>
+                )}
               </Link>
             </motion.div>
           ))}
