@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Check } from "lucide-react";
 import { pricingConfig } from "@/config/pricing";
@@ -25,9 +26,28 @@ export function FurnitureCard({ furnitureType, expanded, onToggleExpand, onAdd }
 
   const [draft, setDraft] = useState<CartItem>(() => createCartItem(furnitureType, pricingConfig, "draft"));
   const [justAdded, setJustAdded] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const breakdown = useMemo(() => calculateItem(draft, pricingConfig), [draft]);
   const typeLabel = t.furnitureTypes[furnitureType.id]?.label ?? furnitureType.id;
+
+  /* eslint-disable react-hooks/set-state-in-effect -- createPortal needs document, only available post-mount */
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // При разворачивании карточки — подскроллить её к верху, чтобы сразу
+  // было видно настройки, не ища их ниже по странице.
+  useEffect(() => {
+    if (expanded) {
+      const id = window.setTimeout(() => {
+        cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+      return () => window.clearTimeout(id);
+    }
+  }, [expanded]);
 
   function handleAdd() {
     onAdd({ ...draft, cartItemId: crypto.randomUUID() });
@@ -39,8 +59,9 @@ export function FurnitureCard({ furnitureType, expanded, onToggleExpand, onAdd }
 
   return (
     <motion.div
+      ref={cardRef}
       layout
-      className="overflow-hidden rounded-3xl bg-[var(--color-surface)] ring-1 ring-[var(--color-border)]"
+      className="overflow-hidden rounded-3xl bg-[var(--color-surface)] ring-1 ring-[var(--color-border)] scroll-mt-4"
     >
       <button
         type="button"
@@ -92,25 +113,42 @@ export function FurnitureCard({ furnitureType, expanded, onToggleExpand, onAdd }
             transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden"
           >
-            <div className="space-y-4 border-t border-[var(--color-border)] p-4">
+            <div className="space-y-4 border-t border-[var(--color-border)] p-4 pb-24">
               <ItemConfigurator
                 furnitureType={furnitureType}
                 value={draft}
                 onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
               />
-
-              <button
-                type="button"
-                onClick={handleAdd}
-                className="flex w-full items-center justify-between rounded-2xl bg-[var(--color-accent)] px-5 py-3.5 font-semibold text-[var(--color-accent-fg)] transition-opacity active:opacity-90"
-              >
-                <span>{t.cart.addButton}</span>
-                <span className="tabular-nums">{formatPrice(breakdown.lineTotal, pricingConfig.currency)}</span>
-              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {expanded && mounted
+        ? createPortal(
+            <AnimatePresence>
+              <motion.div
+                key="floating-add"
+                initial={{ y: 80, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 80, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 36 }}
+                className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 px-4 py-3 backdrop-blur"
+                style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+              >
+                <button
+                  type="button"
+                  onClick={handleAdd}
+                  className="flex w-full items-center justify-between rounded-2xl bg-[var(--color-accent)] px-5 py-3.5 font-semibold text-[var(--color-accent-fg)] transition-opacity active:opacity-90"
+                >
+                  <span>{t.cart.addButton}</span>
+                  <span className="tabular-nums">{formatPrice(breakdown.lineTotal, pricingConfig.currency)}</span>
+                </button>
+              </motion.div>
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </motion.div>
   );
 }
