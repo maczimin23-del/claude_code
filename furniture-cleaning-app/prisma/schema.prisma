@@ -1,0 +1,44 @@
+// Химчистка мебели — data model.
+// Dev: SQLite (file). Production: set DATABASE_URL to a Postgres connection
+// string (Supabase/Vercel Postgres/Neon all work unchanged) and switch
+// `provider` below to "postgresql" — no schema changes needed otherwise.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// `items` snapshots the cart at submission time (furniture/condition/add-on
+// ids with the unit prices in effect then), so a later price change in
+// config/pricing.ts never alters an already-placed order's quoted total.
+model Order {
+  id              String    @id @default(cuid())
+  publicToken     String    @unique
+  clientRequestId String    @unique
+  status          String    @default("new") // new | confirmed | in_progress | done | cancelled
+  items           Json
+  estimateTotal   Int
+  finalPrice      Int?
+  scheduledAt     DateTime?
+  contactName     String
+  contactPhone    String
+  address         String?
+  comment         String?
+  photos          Photo[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+}
+
+model Photo {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dataUrl   String
+  createdAt DateTime @default(now())
+}
