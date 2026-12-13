@@ -13,7 +13,6 @@ export const stoConfig: StoConfig = {
     mapsUrl: "https://2gis.kz/almaty",
     phone: "+7 (727) 123-45-67",
     whatsappNumber: "77001234567",
-    telegramUsername: "autodrive_almaty",
     workHours: "Пн–Сб 9:00–20:00, Вс — выходной",
     currency: "₸",
   },
@@ -208,6 +207,8 @@ export const stoConfig: StoConfig = {
     workDays: [1, 2, 3, 4, 5, 6],
     timeSlots: ["09:00–11:00", "11:00–13:00", "13:00–15:00", "15:00–17:00", "17:00–19:00"],
     daysAhead: 14,
+    // Число подъёмников/постов, которые могут одновременно принять машину в этот слот.
+    slotCapacity: 2,
   },
 
   trust: {

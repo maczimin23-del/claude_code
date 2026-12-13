@@ -17,7 +17,7 @@ export interface BookingMessageInput {
   estimate: PriceEstimate;
 }
 
-/** Собирает одинаковый текст заявки для Telegram, WhatsApp и webhook — единый формат карточки. */
+/** Собирает одинаковый текст заявки для WhatsApp и webhook — единый формат карточки. */
 export function buildBookingMessage(config: StoConfig, input: BookingMessageInput): string {
   const serviceLabels = getServiceLabels(config, input.serviceIds);
   const addOnLabels = getAddOnLabels(config, input.addOnIds);

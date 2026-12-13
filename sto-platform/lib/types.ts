@@ -39,7 +39,11 @@ export interface BookingRules {
   timeSlots: string[];
   /** На сколько дней вперёд можно записаться. */
   daysAhead: number;
+  /** Сколько машин одновременно может принять СТО на один слот (число постов/подъёмников). */
+  slotCapacity: number;
 }
+
+export type BookingStatus = "new" | "confirmed" | "in_progress" | "waiting_parts" | "done" | "cancelled";
 
 export interface TrustPoint {
   title: string;
@@ -59,7 +63,6 @@ export interface BusinessInfo {
   phone: string;
   /** Номер WhatsApp в международном формате без "+", пробелов и "-". */
   whatsappNumber: string;
-  telegramUsername?: string;
   workHours: string;
   currency: string;
 }

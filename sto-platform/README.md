@@ -1,8 +1,8 @@
 # СТО Platform
 
 Интерактивная веб-платформа для автосервиса (Казахстан): лендинг + живой калькулятор
-стоимости ремонта + онлайн-запись с мгновенной отправкой заявки администратору.
-Next.js (App Router) + Tailwind v4, без базы данных — работает "из коробки" на Vercel.
+стоимости ремонта + онлайн-запись + личный кабинет владельца (CRM и аналитика).
+Next.js (App Router) + Tailwind v4 + Postgres (Prisma).
 
 ## Как это работает для клиента
 
@@ -11,89 +11,128 @@ Next.js (App Router) + Tailwind v4, без базы данных — работ�
    тормоза, сезонное обслуживание) и доп. работы/расходники.
 3. Видит вилку стоимости (`от X до Y ₸`) и ориентировочное время — пересчитывается
    мгновенно, без перезагрузки страницы.
-4. Выбирает дату (ближайшие рабочие дни) и временной слот, вводит имя и телефон.
-5. Отправляет заявку и получает номер заявки + кнопку "Продублировать в WhatsApp".
+4. Выбирает дату (ближайшие рабочие дни) и временной слот — занятые слоты сразу
+   отмечены "занято" (с учётом числа постов/подъёмников, `booking.slotCapacity`),
+   чтобы два клиента не записались на одно и то же время.
+5. Вводит имя и телефон, отправляет заявку — она сразу сохраняется в базу (не
+   теряется, даже если все каналы уведомлений отключены) — и получает номер
+   заявки + кнопку "Продублировать в WhatsApp".
 
 ## Как это работает для владельца
 
-Заявка уходит **мгновенно и без СRM**:
+Каждая заявка сохраняется в базу данных и видна в личном кабинете (`/admin/login`)
+24/7 — без необходимости звонить менеджерам, чтобы узнать статус:
 
-- **Telegram** — основной канал. Структурированная карточка заявки (клиент, авто,
-  услуги, дата/время, вилка цены) приходит в чат с ботом через Telegram Bot API —
-  бесплатно, без ограничений.
-- **WhatsApp** — гарантированный запасной канал: клиент видит кнопку с уже готовым
-  текстом заявки, которую можно отправить вам в один тап, если Telegram недоступен
-  или не настроен.
-- **Webhook (опционально)** — если нужно завести заявки в свою таблицу/CRM/Zapier,
-  укажите `STO_WEBHOOK_URL` — туда будет прилетать тот же JSON с данными заявки.
+- **Заявки** (`/admin/dashboard`) — список всех заявок с фильтром по статусу
+  (новая / подтверждена / в работе / встала (ждёт запчасти) / выполнена / отменена),
+  карточка каждой заявки с данными клиента, авто, услуг и формой смены статуса,
+  причины простоя/отмены, заметок (что нужно сделать/какие запчасти) и фактической
+  суммы (для расчёта выручки).
+- **Аналитика** (`/admin/dashboard/analytics`) — заходы на сайт, сколько начали
+  расчёт, сколько оставили заявку (воронка конверсии), заявок за сегодня, выручка
+  за сегодня (по выполненным заявкам), разбивка по статусам, причины простоя/отмены.
+- **WhatsApp (автоматически, опционально)** — если подключён WhatsApp Business
+  Platform (Meta Cloud API), каждая новая заявка сразу прилетает владельцу в
+  WhatsApp. Требует верификации бизнеса в Meta — см. `.env.example`.
+- **WhatsApp (вручную, всегда работает)** — клиент видит кнопку с уже готовым
+  текстом заявки, которую можно отправить владельцу в один тап.
+- **Webhook (опционально)** — если нужно завести заявки в свою таблицу/Zapier,
+  укажите `STO_WEBHOOK_URL` — туда прилетит тот же JSON с данными заявки.
 
-Если ни один канал не настроен, клиент всё равно получает номер заявки и может
-отправить её в WhatsApp сам — платформа никогда не "теряет" заявку молча.
+Заявка никогда не теряется: она сохраняется в базу независимо от того, настроены
+ли внешние каналы уведомлений, и всегда видна в личном кабинете.
 
 ## Быстрый старт
 
 ```bash
 npm install
-cp .env.example .env.local   # заполните хотя бы TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID
+cp .env.example .env.local   # укажите DATABASE_URL, OWNER_PASSWORD, SESSION_SECRET
+npx prisma migrate dev       # применит миграции к вашей локальной/облачной Postgres
 npm run dev
 ```
 
-Откройте http://localhost:3000.
+Откройте http://localhost:3000, личный кабинет — http://localhost:3000/admin/login
+(пароль — значение `OWNER_PASSWORD`).
 
-### Настройка Telegram-уведомлений (5 минут, бесплатно)
+### Настройка автоматических уведомлений в WhatsApp (опционально)
 
-1. Напишите [@BotFather](https://t.me/BotFather) → `/newbot` → получите токен
-   (`TELEGRAM_BOT_TOKEN`).
-2. Напишите своему новому боту любое сообщение (`/start`).
-3. Узнайте свой `chat_id`: откройте
-   `https://api.telegram.org/bot<ВАШ_ТОКЕН>/getUpdates` в браузере после шага 2 —
-   найдите `"chat":{"id": ...}` в ответе. Либо воспользуйтесь ботом
-   [@userinfobot](https://t.me/userinfobot).
-4. Впишите оба значения в `.env.local` (локально) или в переменные окружения
-   Vercel (на проде).
+Без этого шага заявки всё равно сохраняются в базу и видны в личном кабинете —
+просто без автоматического пуша в WhatsApp. Чтобы включить:
+
+1. Зарегистрируйте бизнес в [Meta Business Suite](https://business.facebook.com/)
+   и пройдите верификацию.
+2. Подключите номер WhatsApp Business к Cloud API, получите Phone Number ID.
+3. Получите системный токен доступа для Cloud API.
+4. Впишите `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_OWNER_NUMBER`
+   в `.env.local` (локально) или в переменные окружения Vercel (на проде).
+5. Вне 24-часового окна переписки Meta требует одобренный шаблон сообщения —
+   создайте его в Meta Business Suite и укажите имя в `WHATSAPP_TEMPLATE_NAME`.
+
+Подробности и все переменные — в `.env.example`.
 
 ## Деплой на Vercel
 
+1. Подключите Postgres (например, Neon через Vercel Marketplace) — `DATABASE_URL`
+   будет добавлена автоматически.
+2. Добавьте остальные переменные окружения:
+
 ```bash
 npx vercel link
-npx vercel env add TELEGRAM_BOT_TOKEN --environment production,preview,development
-npx vercel env add TELEGRAM_CHAT_ID --environment production,preview,development
-npx vercel env add NEXT_PUBLIC_OWNER_WHATSAPP_NUMBER --environment production,preview,development
+npx vercel env add OWNER_PASSWORD --environment production,preview,development
+npx vercel env add SESSION_SECRET --environment production,preview,development
+# опционально — автоматические уведомления в WhatsApp:
+npx vercel env add WHATSAPP_API_TOKEN --environment production
+npx vercel env add WHATSAPP_PHONE_NUMBER_ID --environment production
+npx vercel env add WHATSAPP_OWNER_NUMBER --environment production
 npx vercel deploy --prod
 ```
 
-База данных не требуется — сборка не зависит от внешних сервисов, кроме опциональных
-Telegram/webhook запросов во время обработки заявки.
+При деплое `prisma migrate deploy` применяет миграции к базе автоматически (см.
+`package.json` → `build`).
 
 ## Адаптация под другое СТО
 
 Вся специфика бизнеса — в одном файле: **`config/sto.config.ts`**.
 
-- `business` — название, город, адрес, 2GIS-ссылка, телефон, WhatsApp/Telegram.
+- `business` — название, город, адрес, 2GIS-ссылка, телефон, WhatsApp.
 - `vehicleTypes` — типы кузова и их ценовые коэффициенты.
 - `categories` — категории услуг, каждая услуга: вилка цены (`priceMin`/`priceMax`)
   и время в минутах (`minutes`).
 - `addOns` — доп. работы/расходники (отдельная вилка цены, не зависит от типа авто).
 - `booking` — рабочие дни недели, временные слоты записи, на сколько дней вперёд
-  можно записаться.
+  можно записаться, `slotCapacity` — сколько машин одновременно принимает СТО
+  (число постов/подъёмников).
 - `trust` — блок доверия (опыт, оборудование, рейтинг 2GIS).
 - `faq` — вопросы и ответы.
 
 Поменяли значения в этом файле — платформа готова под нового клиента, без правок
-компонентов или логики расчёта.
+компонентов или логики расчёта. Пароль владельца (`OWNER_PASSWORD`) — отдельный,
+на нового клиента его тоже нужно сменить.
 
 ## Структура проекта
 
 ```
-config/sto.config.ts       — вся бизнес-специфика (единственное, что нужно менять)
-lib/types.ts                — типы конфига
-lib/calculate.ts             — расчёт вилки цены + времени
-lib/booking-dates.ts         — доступные для записи даты (учитывает рабочие дни)
-lib/bookingMessage.ts        — единый текст заявки для всех каналов
-lib/whatsapp.ts               — ссылка wa.me с предзаполненным текстом
-lib/notify/telegram.ts        — отправка в Telegram Bot API
-lib/notify/webhook.ts          — отправка на произвольный webhook
-lib/actions/booking.ts         — серверное действие: валидация + пересчёт + рассылка
-components/                   — Hero, BookingWidget (калькулятор+запись), TrustSection,
-                                 FaqSection, Header, Footer, ConfirmationCard
+config/sto.config.ts            — вся бизнес-специфика (главное, что нужно менять)
+prisma/schema.prisma             — модели Booking и AnalyticsEvent
+lib/types.ts                     — типы конфига
+lib/calculate.ts                  — расчёт вилки цены + времени
+lib/booking-dates.ts               — доступные для записи даты (учитывает рабочие дни)
+lib/bookingMessage.ts               — единый текст заявки для WhatsApp и webhook
+lib/whatsapp.ts                      — ссылка wa.me с предзаполненным текстом (клиент)
+lib/notify/whatsapp-business.ts       — автопуш владельцу через Meta Cloud API
+lib/notify/webhook.ts                  — отправка на произвольный webhook
+lib/session.ts                          — HMAC-сессия владельца (cookie)
+lib/actions/booking.ts                   — создание заявки: валидация, слот-капасити,
+                                            сохранение в БД, рассылка уведомлений
+lib/actions/availability.ts               — занятость слотов на дату
+lib/actions/analytics.ts                   — трекинг заходов/начала расчёта
+lib/actions/auth.ts                         — вход/выход владельца
+lib/actions/bookings-admin.ts                — CRM: список/деталь/смена статуса заявки
+lib/actions/analytics-admin.ts                — сводка для дашборда аналитики
+proxy.ts                                       — защита /admin/dashboard/*
+app/admin/login, app/admin/dashboard            — личный кабинет владельца
+components/                                      — Hero, BookingWidget (калькулятор+запись),
+                                                    TrustSection, FaqSection, Header, Footer,
+                                                    ConfirmationCard
+components/admin/                                 — форма смены статуса заявки в ЛК
 ```

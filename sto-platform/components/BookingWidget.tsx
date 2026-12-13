@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
 import { stoConfig } from "@/config/sto.config";
 import { createBooking, type CreateBookingResult } from "@/lib/actions/booking";
+import { getSlotAvailability, type SlotAvailability } from "@/lib/actions/availability";
+import { trackEvent } from "@/lib/actions/analytics";
 import { listBookableDays } from "@/lib/booking-dates";
 import { calculateEstimate, formatMinutes } from "@/lib/calculate";
 import { formatPriceRange } from "@/lib/format";
@@ -32,14 +34,48 @@ export function BookingWidget() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CreateBookingResult | null>(null);
   const [dateLabel, setDateLabel] = useState("");
+  const [slotAvailability, setSlotAvailability] = useState<SlotAvailability[] | null>(null);
 
   const estimate = useMemo(
     () => calculateEstimate(stoConfig, selectedServiceIds, vehicleTypeId, selectedAddOnIds),
     [selectedServiceIds, vehicleTypeId, selectedAddOnIds],
   );
 
+  useEffect(() => {
+    void trackEvent("page_view");
+  }, []);
+
+  useEffect(() => {
+    if (!date) return;
+    let cancelled = false;
+    getSlotAvailability(date)
+      .then((availability) => {
+        if (cancelled) return;
+        setSlotAvailability(availability);
+        const current = availability.find((s) => s.timeSlot === timeSlot);
+        if (current && !current.available) {
+          const firstOpen = availability.find((s) => s.available);
+          if (firstOpen) setTimeSlot(firstOpen.timeSlot);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSlotAvailability(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // timeSlot intentionally excluded: this effect should only re-run when the
+    // selected date changes, not every time the user picks a different slot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date]);
+
   function toggleService(id: string) {
-    setSelectedServiceIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
+    setSelectedServiceIds((prev) => {
+      if (!prev.includes(id) && prev.length === 0) {
+        void trackEvent("calculator_started");
+      }
+      return prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id];
+    });
   }
 
   function toggleAddOn(id: string) {
@@ -89,6 +125,9 @@ export function BookingWidget() {
       }
       setDateLabel(selectedDateLabel);
       setResult(response);
+      window.setTimeout(() => {
+        document.getElementById("booking")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
     } catch {
       setError("Не получилось отправить заявку. Попробуйте ещё раз.");
     } finally {
@@ -271,20 +310,28 @@ export function BookingWidget() {
         <div>
           <p className="mb-1.5 text-sm font-semibold">Время</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {booking.timeSlots.map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                onClick={() => setTimeSlot(slot)}
-                className={`rounded-xl p-2.5 text-center text-xs font-semibold ring-1 ${
-                  timeSlot === slot
-                    ? "bg-[var(--color-accent)] text-[var(--color-accent-fg)] ring-[var(--color-accent)]"
-                    : "bg-[var(--color-surface)] ring-[var(--color-border)]"
-                }`}
-              >
-                {slot}
-              </button>
-            ))}
+            {booking.timeSlots.map((slot) => {
+              const slotInfo = slotAvailability?.find((s) => s.timeSlot === slot);
+              const isFull = slotInfo ? !slotInfo.available : false;
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  disabled={isFull}
+                  onClick={() => setTimeSlot(slot)}
+                  className={`rounded-xl p-2.5 text-center text-xs font-semibold ring-1 transition-colors ${
+                    isFull
+                      ? "cursor-not-allowed bg-[var(--color-surface-muted)] text-[var(--color-fg-muted)] ring-[var(--color-border)] line-through opacity-60"
+                      : timeSlot === slot
+                        ? "bg-[var(--color-accent)] text-[var(--color-accent-fg)] ring-[var(--color-accent)]"
+                        : "bg-[var(--color-surface)] ring-[var(--color-border)]"
+                  }`}
+                >
+                  {slot}
+                  {isFull && <span className="mt-0.5 block text-[10px] no-underline">занято</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -1,0 +1,53 @@
+// СТО Platform — data model. Postgres (Neon, через Vercel Marketplace) и в
+// деве, и в проде — DATABASE_URL задаёт окружение.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Заявка клиента — единственный источник правды для CRM. serviceIds/addOnIds
+// хранят id на момент заявки (цены считаются на лету из текущего конфига для
+// списка, а priceMin/priceMax/minutes — замороженный расчёт на момент подачи).
+model Booking {
+  id               String   @id @default(cuid())
+  confirmationCode String   @unique
+  status           String   @default("new") // new | confirmed | in_progress | waiting_parts | done | cancelled
+  statusReason     String? // причина статуса waiting_parts/cancelled
+  notes            String? // внутренние заметки администратора (напр. какие запчасти нужны)
+  vehicleTypeId    String
+  serviceIds       Json
+  addOnIds         Json
+  date             String // "2026-12-15"
+  timeSlot         String
+  name             String
+  phone            String
+  carModel         String?
+  plateNumber      String?
+  comment          String?
+  priceMin         Int
+  priceMax         Int
+  /** Фактическая выручка — заполняется администратором при закрытии заказа. */
+  finalPrice       Int?
+  minutes          Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+  @@index([date, timeSlot])
+}
+
+// Лёгкая воронка: просмотры страницы и старт калькулятора — для аналитики
+// конверсии "зашли -> начали считать -> отправили заявку".
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String // page_view | calculator_started
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+}

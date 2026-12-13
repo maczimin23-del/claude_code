@@ -1,4 +1,4 @@
-import { MapPin, Phone, Send } from "lucide-react";
+import { MapPin, MessageCircle, Phone } from "lucide-react";
 import { stoConfig } from "@/config/sto.config";
 
 export function Footer() {
@@ -16,16 +16,15 @@ export function Footer() {
             <Phone size={16} className="shrink-0 text-[var(--color-accent)]" />
             {business.phone}
           </a>
-          {business.telegramUsername && (
-            <a
-              href={`https://t.me/${business.telegramUsername}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2"
-            >
-              <Send size={16} className="shrink-0 text-[var(--color-accent)]" />@{business.telegramUsername}
-            </a>
-          )}
+          <a
+            href={`https://wa.me/${business.whatsappNumber}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2"
+          >
+            <MessageCircle size={16} className="shrink-0 text-[var(--color-accent)]" />
+            WhatsApp
+          </a>
         </div>
         <p className="mt-4 text-sm text-white/60">{business.workHours}</p>
       </div>

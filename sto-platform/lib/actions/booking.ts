@@ -6,9 +6,10 @@ import { stoConfig } from "@/config/sto.config";
 import { isBookableDate } from "@/lib/booking-dates";
 import { buildBookingMessage } from "@/lib/bookingMessage";
 import { calculateEstimate } from "@/lib/calculate";
-import { sendTelegramNotification } from "@/lib/notify/telegram";
+import { sendWhatsAppBusinessNotification } from "@/lib/notify/whatsapp-business";
 import { sendWebhookNotification } from "@/lib/notify/webhook";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { prisma } from "@/lib/prisma";
 
 const generateConfirmationCode = customAlphabet("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
 
@@ -38,12 +39,14 @@ export type CreateBookingResult =
     }
   | { ok: false; error: string };
 
+const ACTIVE_STATUSES_FOR_CAPACITY = ["new", "confirmed", "in_progress", "waiting_parts"];
+
 /**
  * Пересчитывает стоимость на сервере из доверенного config/sto.config.ts
- * (клиентский расчёт в калькуляторе — только для предпросмотра) и
- * рассылает структурированную карточку заявки во все настроенные каналы.
- * Каждый канал best-effort и независим: если Telegram не настроен или
- * недоступен, клиент всё равно получает подтверждение и ссылку WhatsApp.
+ * (клиентский расчёт в калькуляторе — только для предпросмотра), атомарно
+ * проверяет занятость слота и сохраняет заявку в БД — это единственный
+ * надёжный источник правды для CRM, независимо от того, настроены ли
+ * внешние каналы уведомлений.
  */
 export async function createBooking(input: CreateBookingInput): Promise<CreateBookingResult> {
   const parsed = bookingSchema.safeParse(input);
@@ -74,6 +77,43 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     month: "long",
   });
 
+  try {
+    // Атомарно: считаем занятость слота и создаём заявку в одной транзакции,
+    // чтобы два одновременных запроса на последний свободный слот не прошли оба.
+    await prisma.$transaction(async (tx) => {
+      const takenCount = await tx.booking.count({
+        where: { date: data.date, timeSlot: data.timeSlot, status: { in: ACTIVE_STATUSES_FOR_CAPACITY } },
+      });
+      if (takenCount >= stoConfig.booking.slotCapacity) {
+        throw new SlotFullError();
+      }
+      await tx.booking.create({
+        data: {
+          confirmationCode,
+          vehicleTypeId: data.vehicleTypeId,
+          serviceIds: data.serviceIds,
+          addOnIds: data.addOnIds,
+          date: data.date,
+          timeSlot: data.timeSlot,
+          name: data.name,
+          phone: data.phone,
+          carModel: data.carModel || null,
+          plateNumber: data.plateNumber || null,
+          comment: data.comment || null,
+          priceMin: estimate.priceMin,
+          priceMax: estimate.priceMax,
+          minutes: estimate.minutes,
+        },
+      });
+      await tx.analyticsEvent.create({ data: { type: "booking_submitted" } });
+    });
+  } catch (err) {
+    if (err instanceof SlotFullError) {
+      return { ok: false, error: "Это время только что заняли — выберите другой слот." };
+    }
+    return { ok: false, error: "Не получилось сохранить заявку. Попробуйте ещё раз." };
+  }
+
   const message = buildBookingMessage(stoConfig, {
     confirmationCode,
     serviceIds: data.serviceIds,
@@ -89,9 +129,10 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     estimate,
   });
 
-  // Независимые best-effort каналы — сбой одного не должен блокировать заявку.
+  // Независимые best-effort каналы — сбой одного не должен блокировать заявку,
+  // и даже если оба канала не настроены, заявка уже сохранена в БД (см. выше).
   await Promise.all([
-    sendTelegramNotification(message),
+    sendWhatsAppBusinessNotification(message),
     sendWebhookNotification({
       confirmationCode,
       ...data,
@@ -112,3 +153,5 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
     whatsappLink,
   };
 }
+
+class SlotFullError extends Error {}
