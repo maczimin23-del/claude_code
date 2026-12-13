@@ -1,3 +1,4 @@
+import { AiAssistant } from "@/components/AiAssistant";
 import { BookingWidget } from "@/components/BookingWidget";
 import { FaqSection } from "@/components/FaqSection";
 import { Footer } from "@/components/Footer";
@@ -16,6 +17,7 @@ export default function HomePage() {
         <FaqSection />
       </main>
       <Footer />
+      <AiAssistant />
     </>
   );
 }

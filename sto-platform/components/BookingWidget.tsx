@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Check } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Check, Gauge, Settings2, Snowflake, Wrench, Zap } from "lucide-react";
 import { stoConfig } from "@/config/sto.config";
 import { createBooking, type CreateBookingResult } from "@/lib/actions/booking";
 import { getSlotAvailability, type SlotAvailability } from "@/lib/actions/availability";
@@ -13,6 +14,14 @@ import { ConfirmationCard } from "@/components/ConfirmationCard";
 import { StickyEstimateBar } from "@/components/StickyEstimateBar";
 
 const bookableDays = listBookableDays(stoConfig.booking);
+
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
+  maintenance: Wrench,
+  suspension: Settings2,
+  diagnostics: Zap,
+  brakes: Gauge,
+  seasonal: Snowflake,
+};
 
 export function BookingWidget() {
   const { vehicleTypes, categories, addOns, booking, business } = stoConfig;
@@ -43,6 +52,26 @@ export function BookingWidget() {
 
   useEffect(() => {
     void trackEvent("page_view");
+  }, []);
+
+  useEffect(() => {
+    function handleAddServices(e: Event) {
+      const detail = (e as CustomEvent<{ serviceIds: string[] }>).detail;
+      if (!detail?.serviceIds?.length) return;
+      setSelectedServiceIds((prev) => {
+        const next = [...prev];
+        for (const id of detail.serviceIds) {
+          if (!next.includes(id)) next.push(id);
+        }
+        return next;
+      });
+      const firstCategory = categories.find((c) => c.services.some((s) => detail.serviceIds.includes(s.id)));
+      if (firstCategory) setActiveCategory(firstCategory.id);
+    }
+    window.addEventListener("sto:add-services", handleAddServices);
+    return () => window.removeEventListener("sto:add-services", handleAddServices);
+    // categories is static config, not a reactive dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -195,53 +224,67 @@ export function BookingWidget() {
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-        {categories.map((category) => (
-          <button
-            key={category.id}
-            type="button"
-            onClick={() => setActiveCategory(category.id)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${
-              activeCategory === category.id ? "bg-[var(--color-accent)] text-[var(--color-accent-fg)]" : "bg-[var(--color-surface-muted)]"
-            }`}
-          >
-            {category.label}
-          </button>
-        ))}
-      </div>
-
-      <ul className="mt-3 space-y-2">
-        {activeServices.map((service) => {
-          const checked = selectedServiceIds.includes(service.id);
+        {categories.map((category) => {
+          const Icon = CATEGORY_ICONS[category.id];
           return (
-            <li key={service.id}>
-              <button
-                type="button"
-                onClick={() => toggleService(service.id)}
-                className={`flex w-full items-start gap-3 rounded-2xl p-3.5 text-left ring-1 transition-colors ${
-                  checked ? "bg-[var(--color-accent-soft)] ring-[var(--color-accent)]" : "bg-[var(--color-surface)] ring-[var(--color-border)]"
-                }`}
-              >
-                <span
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ${
-                    checked ? "bg-[var(--color-accent)] ring-[var(--color-accent)] text-[var(--color-accent-fg)]" : "ring-[var(--color-border)]"
-                  }`}
-                >
-                  {checked && <Check size={13} />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{service.label}</span>
-                  {service.description && (
-                    <span className="mt-0.5 block text-xs text-[var(--color-fg-muted)]">{service.description}</span>
-                  )}
-                  <span className="mt-1 block text-xs text-[var(--color-fg-muted)]">
-                    {formatPriceRange(service.priceMin, service.priceMax, business.currency)} · ~{formatMinutes(service.minutes)}
-                  </span>
-                </span>
-              </button>
-            </li>
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => setActiveCategory(category.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                activeCategory === category.id ? "bg-[var(--color-accent)] text-[var(--color-accent-fg)]" : "bg-[var(--color-surface-muted)]"
+              }`}
+            >
+              {Icon && <Icon size={14} />}
+              {category.label}
+            </button>
           );
         })}
-      </ul>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.ul
+          key={activeCategory}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18 }}
+          className="mt-3 space-y-2"
+        >
+          {activeServices.map((service) => {
+            const checked = selectedServiceIds.includes(service.id);
+            return (
+              <li key={service.id}>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => toggleService(service.id)}
+                  className={`flex w-full items-start gap-3 rounded-2xl p-3.5 text-left ring-1 transition-colors ${
+                    checked ? "bg-[var(--color-accent-soft)] ring-[var(--color-accent)]" : "bg-[var(--color-surface)] ring-[var(--color-border)]"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 transition-colors ${
+                      checked ? "bg-[var(--color-accent)] ring-[var(--color-accent)] text-[var(--color-accent-fg)]" : "ring-[var(--color-border)]"
+                    }`}
+                  >
+                    {checked && <Check size={13} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{service.label}</span>
+                    {service.description && (
+                      <span className="mt-0.5 block text-xs text-[var(--color-fg-muted)]">{service.description}</span>
+                    )}
+                    <span className="mt-1 block text-xs text-[var(--color-fg-muted)]">
+                      {formatPriceRange(service.priceMin, service.priceMax, business.currency)} · ~{formatMinutes(service.minutes)}
+                    </span>
+                  </span>
+                </motion.button>
+              </li>
+            );
+          })}
+        </motion.ul>
+      </AnimatePresence>
 
       <div className="mt-5">
         <p className="mb-2 text-sm font-semibold">Доп. услуги и расходники</p>

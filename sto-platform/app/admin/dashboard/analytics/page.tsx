@@ -21,6 +21,7 @@ export default async function AdminAnalyticsPage() {
         <StatCard label="Начали расчёт" value={summary.calculatorStarted} sub={`${funnelLossCalc}% от заходов`} />
         <StatCard label="Оставили заявку" value={summary.bookingsSubmitted} sub={`${funnelLossSubmit}% от начавших`} />
         <StatCard label="Заявок сегодня" value={summary.todayBookingsCount} />
+        <StatCard label="Спросили ИИ-помощника" value={summary.aiAssistantUsed} />
       </div>
 
       <div className="mt-3">

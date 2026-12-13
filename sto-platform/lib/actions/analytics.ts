@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 
-export type TrackableEventType = "page_view" | "calculator_started";
+export type TrackableEventType = "page_view" | "calculator_started" | "ai_assistant_used";
 
 /** Лёгкий трекинг воронки "зашли -> начали считать -> отправили заявку" (последний шаг пишется в createBooking). */
 export async function trackEvent(type: TrackableEventType): Promise<void> {
